@@ -1,0 +1,12 @@
+aws_region      = "us-east-1"
+project_name    = "cicd-app"
+instance_type   = "t2.micro"
+public_key_path = "~/.ssh/awsacademy.pub"
+
+app_port = 3000
+
+db_engine   = "postgres"
+db_port     = 5432
+db_name     = "appdb"
+db_username = "appuser"
+db_password = "ChangeMe123!"
