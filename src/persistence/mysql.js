@@ -3,27 +3,72 @@ const fs = require('fs');
 const mysql = require('mysql2');
 
 const {
-    MYSQL_HOST: HOST,
-    MYSQL_HOST_FILE: HOST_FILE,
-    MYSQL_USER: USER,
-    MYSQL_USER_FILE: USER_FILE,
-    MYSQL_PASSWORD: PASSWORD,
-    MYSQL_PASSWORD_FILE: PASSWORD_FILE,
-    MYSQL_DB: DB,
-    MYSQL_DB_FILE: DB_FILE,
+    DB_HOST: DB_HOST,
+    DB_HOST_FILE: DB_HOST_FILE,
+    DB_PORT: DB_PORT,
+    DB_PORT_FILE: DB_PORT_FILE,
+    DB_NAME: DB_NAME,
+    DB_NAME_FILE: DB_NAME_FILE,
+    DB_USER: DB_USER,
+    DB_USER_FILE: DB_USER_FILE,
+    DB_PASSWORD: DB_PASSWORD,
+    DB_PASSWORD_FILE: DB_PASSWORD_FILE,
+    DATABASE_URL,
+    MYSQL_HOST: MYSQL_HOST,
+    MYSQL_HOST_FILE: MYSQL_HOST_FILE,
+    MYSQL_USER: MYSQL_USER,
+    MYSQL_USER_FILE: MYSQL_USER_FILE,
+    MYSQL_PASSWORD: MYSQL_PASSWORD,
+    MYSQL_PASSWORD_FILE: MYSQL_PASSWORD_FILE,
+    MYSQL_DB: MYSQL_DB,
+    MYSQL_DB_FILE: MYSQL_DB_FILE,
 } = process.env;
 
 let pool;
 
-async function init() {
-    const host = HOST_FILE ? fs.readFileSync(HOST_FILE) : HOST;
-    const user = USER_FILE ? fs.readFileSync(USER_FILE) : USER;
-    const password = PASSWORD_FILE ? fs.readFileSync(PASSWORD_FILE) : PASSWORD;
-    const database = DB_FILE ? fs.readFileSync(DB_FILE) : DB;
+function readFileEntry(path) {
+    return path ? fs.readFileSync(path, 'utf8').trim() : undefined;
+}
 
-    await waitPort({ 
-        host, 
-        port: 3306,
+function readSetting(value, filePath) {
+    if (filePath) return readFileEntry(filePath);
+    return value;
+}
+
+function parseDatabaseUrl(urlString) {
+    if (!urlString) return {};
+
+    try {
+        const url = new URL(urlString);
+        const [user, password] = url.username || url.password ? [url.username, url.password] : [undefined, undefined];
+        return {
+            host: url.hostname,
+            port: url.port || undefined,
+            user,
+            password,
+            database: url.pathname ? url.pathname.replace(/^\//, '') : undefined,
+        };
+    } catch {
+        return {};
+    }
+}
+
+async function init() {
+    const databaseUrl = parseDatabaseUrl(DATABASE_URL);
+    const host = readSetting(DB_HOST, DB_HOST_FILE) || readSetting(MYSQL_HOST, MYSQL_HOST_FILE) || databaseUrl.host;
+    const user = readSetting(DB_USER, DB_USER_FILE) || readSetting(MYSQL_USER, MYSQL_USER_FILE) || databaseUrl.user;
+    const password = readSetting(DB_PASSWORD, DB_PASSWORD_FILE) || readSetting(MYSQL_PASSWORD, MYSQL_PASSWORD_FILE) || databaseUrl.password;
+    const database = readSetting(DB_NAME, DB_NAME_FILE) || readSetting(MYSQL_DB, MYSQL_DB_FILE) || databaseUrl.database;
+    const portValue = readSetting(DB_PORT, DB_PORT_FILE) || databaseUrl.port || '3306';
+    const port = Number(portValue);
+
+    if (!host || !user || !database) {
+        throw new Error('MySQL configuration is incomplete. Set DB_HOST/DB_USER/DB_NAME and optionally DB_PASSWORD or use DATABASE_URL.');
+    }
+
+    await waitPort({
+        host,
+        port,
         timeout: 10000,
         waitForDns: true,
     });
@@ -34,6 +79,7 @@ async function init() {
         user,
         password,
         database,
+        port,
         charset: 'utf8mb4',
     });
 
@@ -43,7 +89,7 @@ async function init() {
             err => {
                 if (err) return rej(err);
 
-                console.log(`Connected to mysql db at host ${HOST}`);
+                console.log(`Connected to mysql db at host ${host}:${port}`);
                 acc();
             },
         );

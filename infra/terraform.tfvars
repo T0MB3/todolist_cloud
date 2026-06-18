@@ -1,7 +1,7 @@
 aws_region      = "us-east-1"
 project_name    = "todo-list-app"
 instance_type   = "t2.micro"
-public_key_path = "C:/Users/Eleve/.ssh/awsacademy.pub"
+public_key_path = "~/.ssh/awsacademy.pub"
 
 app_port = 3000
 

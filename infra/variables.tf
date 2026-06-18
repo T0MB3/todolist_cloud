@@ -31,13 +31,13 @@ variable "app_port" {
 variable "db_engine" {
   description = "Moteur de base de données : postgres ou mysql"
   type        = string
-  default     = "postgres"
+  default     = "mysql"
 }
 
 variable "db_port" {
   description = "Port de la base de données"
   type        = number
-  default     = 5432
+  default     = 3306
 }
 
 variable "db_name" {
@@ -57,6 +57,3 @@ variable "db_password" {
   type        = string
   sensitive   = true
 }
-
-db_engine = "mysql"
-db_port   = 3306
